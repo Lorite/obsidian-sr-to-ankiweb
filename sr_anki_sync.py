@@ -83,8 +83,10 @@ STATS_DIR = os.environ.get("SR_ANKI_STATS_DIR", "").strip()
 STATS_DAYS = env_int("SR_ANKI_STATS_DAYS") or 7
 # Frontmatter keys that hold a note's creation date, first match wins. File mtime otherwise.
 CREATED_KEYS = ("created", "date_created", "date")
-# Never parsed, whatever the plugin settings say.
-ALWAYS_SKIP_DIRS = {".git", ".obsidian", ".trash", ".stfolder", "node_modules"}
+# Never parsed, whatever the plugin settings say. Hidden folders (.git, .obsidian, .trash, ...)
+# are skipped as well, because Obsidian does not index them. A tool can keep a full copy of the
+# vault in one (a git worktree in .claude/worktrees), which would duplicate every card.
+ALWAYS_SKIP_DIRS = {"node_modules"}
 
 MODEL_BASIC = "Obsidian SR Basic"
 MODEL_REVERSED = "Obsidian SR Reversed"
@@ -391,7 +393,7 @@ def collect(st: SRSettings) -> list[Card]:
     cloze_res = [cloze_regex(p) for p in st.cloze_patterns]
     cards: list[Card] = []
     for dirpath, dirnames, filenames in os.walk(VAULT):
-        dirnames[:] = sorted(d for d in dirnames if d not in ALWAYS_SKIP_DIRS)
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d not in ALWAYS_SKIP_DIRS)
         for fn in sorted(filenames):
             if not fn.endswith(".md"):
                 continue

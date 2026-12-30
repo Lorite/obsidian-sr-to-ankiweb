@@ -134,6 +134,16 @@ def test_note_decks(tmp_path, monkeypatch):
     assert decks == ["Obsidian::Root note", "Obsidian::work::C++:Templates basics"]
 
 
+def test_hidden_folders_are_skipped(tmp_path, monkeypatch):
+    """A worktree of the vault in a hidden folder must not duplicate the cards (2026-11-25)."""
+    for folder in ("work", ".claude/worktrees/copy/work", ".trash", "node_modules/x"):
+        (tmp_path / folder).mkdir(parents=True)
+        (tmp_path / folder / "Note.md").write_text("Capital of Denmark :: Copenhagen\n", encoding="utf-8")
+    monkeypatch.setattr(s, "VAULT", tmp_path)
+    cards = s.collect(s.SRSettings(convert_folders=True))
+    assert [c.path for c in cards] == ["work/Note.md"]
+
+
 def test_source_path():
     src = s.source_html("work/concepts/A & B (x).md", ["A & B (x)"])
     assert s.source_path(src) == "work/concepts/A & B (x).md"
